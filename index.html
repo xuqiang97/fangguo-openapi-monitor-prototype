@@ -83,7 +83,7 @@ dialog.drawer>.dhead{position:sticky;top:0;z-index:3;background:#fff}#backDist{p
 <section class="panel detail ledger-section"><div class="detailtop"><h2 id="ledgerListTitle" tabindex="-1">请求记录</h2><div class="meta" id="ledgerSummary" aria-live="polite"></div><div class="ledger-extra-bits" id="ledgerBadges"></div><div id="ledgerCoverage"></div></div>
 <div class="scroller"><table class="ledger-table"><thead><tr><th>调用时间</th><th>租户</th><th>API Key</th><th>接口 / Method</th><th>结果 / HTTP</th><th>失败分类 / Code</th><th>Request-Id</th></tr></thead><tbody id="ledgerRows"></tbody></table></div>
 <div class="tablefoot"><span id="ledgerCount" aria-live="polite"></span><div class="ledger-pager"><button type="button" class="outline" id="ledgerPrev">上一页</button><span id="ledgerPageNo"></span><button type="button" class="outline" id="ledgerNext">下一页</button></div></div></section>
-<template id="ledgerGuide"><div class="fields"><p class="meta">一行代表一次请求。下列字段用于对账与排障，表结构和生产取数方式由研发确定。</p><dl class="ledger-kv"><dt>主键与时间</dt><dd>Request-Id 唯一；按请求到达时间计入北京时间自然日。重试有新编号。</dd><dt>客户与授权</dt><dd>租户和 Key 各用稳定标识。改名、多把 Key、跨日调用都不能把一个客户算成多家。无法识别的 Key 单列。</dd><dt>接口与结果</dt><dd>接口、业务 Method、HTTP 方法各有含义。保留 HTTP 状态及业务结果，失败按已核实的 Code 分类；msg 供单笔排障。</dd><dt>调用时权限</dt><dd>工厂保留当时的授权配置和生效部门，商家不适用。部门范围不用于拆分调用次数。</dd><dt>留存与披露</dt><dd>本演示中，早于 2026-11-30 的报文原文已到期，仍可查逐笔摘要。生产保留期、删除或归档待评审。</dd></dl><div><b>本页字段样例</b><p>CSV 包含当前页最多 20 笔虚构记录，可与屏幕逐行核对。文件不含报文原文、部门名单或凭证。样例下载仅供评审。</p><button type="button" class="outline" id="ledgerSample">下载本页字段样例（CSV）</button><hr><b>复算整段周报</b><p>按当前查询条件取得整个选期的演示日汇总。调用数只加“用量”行；“覆盖”行用于区分没有调用、缺采和未开放。文件不含单笔报文或部门名单。</p><button type="button" class="outline" id="ledgerRollup">下载选期日汇总（CSV）</button> <span class="meta" id="ledgerSampleHint" role="status"></span></div></div></template></main>
+<template id="ledgerGuide"><div class="fields"><p class="meta">一行代表一次请求。下列字段用于对账与排障，表结构和生产取数方式由研发确定。</p><dl class="ledger-kv"><dt>主键与时间</dt><dd>Request-Id 唯一；按请求到达时间计入北京时间自然日。重试有新编号。</dd><dt>客户与授权</dt><dd>租户和 Key 各用稳定标识。改名、多把 Key、跨日调用都不能把一个客户算成多家。无法识别的 Key 单列。</dd><dt>接口与结果</dt><dd>接口、业务 Method、HTTP 方法各有含义。保留 HTTP 状态及业务结果，失败按已核实的 Code 分类；msg 供单笔排障。</dd><dt>调用时权限</dt><dd>工厂保留当时的授权配置和生效部门，商家不适用。部门范围不用于拆分调用次数。</dd><dt>留存与披露</dt><dd>本演示中，早于 2026-11-30 的报文原文已到期，仍可查逐笔摘要。生产保留期、删除或归档待评审。</dd></dl><div><b>本页字段样例</b><p>CSV 包含当前页最多 20 笔虚构记录，可与屏幕逐行核对。文件不含报文原文、部门名单或凭证。样例下载仅供评审。</p><button type="button" class="outline" id="ledgerSample">下载本页字段样例（CSV）</button><hr><b>复算整段周报</b><p>按当前查询条件取得整个选期的演示日汇总。调用数只加“用量”行。统计商家数、工厂数时，在真实流量中按租户类型分组，再按整个选期的租户标识去重。“覆盖”行用于区分零调用、缺采和未开放。文件不含单笔报文或部门名单。</p><button type="button" class="outline" id="ledgerRollup">下载选期日汇总（CSV）</button> <span class="meta" id="ledgerSampleHint" role="status"></span></div></div></template></main>
 
 <dialog id="dialog" aria-labelledby="dlgTitle"><div class="dhead"><div><div class="meta" id="dlgEyebrow"></div><h2 id="dlgTitle"></h2></div><button class="close" aria-label="关闭" id="dlgClose"><span data-i="x"></span></button></div><div class="dbody" id="dlgBody"></div></dialog><script>
 
@@ -144,7 +144,7 @@ function capture(a,l,r,allowed,tenant=S.tenant){
   const kind=!expected?'closed':!seen?'missing':seen<expected?'partial':'full';
   return {kind,missing,spans,unavailable:kind==='closed'||kind==='missing',label:{closed:'不在开放期',missing:'整段缺采',partial:'数据不完整',full:''}[kind]};
 }
-function captureMessage(c){if(c.kind==='full')return '';if(c.kind==='role')return '该接口不适用于所选租户的角色，请切换接口或租户。';if(c.kind==='closed')return '所选时段内接口不在开放期，不统计调用。';const coverage=c.spans.map(x=>AP[x.i].n+'已覆盖 '+x.seenDays+'/'+x.openDays+' 个开放日').join('，');if(c.kind==='missing')return '整段缺采。'+coverage+'。无法判断调用量、失败次数或受影响租户数。';return '数据不完整。'+coverage+'。下列数字仅含已采集记录，整个时段的总数未知。'}
+function captureMessage(c){if(c.kind==='full')return '';if(c.kind==='criteria')return c.message;if(c.kind==='role')return '该接口不适用于所选租户的角色，请切换接口或租户。';if(c.kind==='closed')return '所选时段内接口不在开放期，不统计调用。';const coverage=c.spans.map(x=>AP[x.i].n+'已覆盖 '+x.seenDays+'/'+x.openDays+' 个开放日').join('，');if(c.kind==='missing')return '整段缺采。'+coverage+'。无法判断调用量、失败次数或受影响租户数。';return '数据不完整。'+coverage+'。下列数字仅含已采集记录，整个时段的总数未知。'}
 function captureBox(c){const txt=captureMessage(c);return txt?'<div class="callout warn cover-note">'+txt+'</div>':''}
 function measured(c,n){return c.unavailable?'—':F(n)}
 function lastSeen(a,t,flow,r=S.to){for(let d=r;d>=0;d--)if(days[d].some(x=>x.a===a&&grp(x.t)===flow&&(t<0||t===x.t)))return d;return -1}
@@ -174,7 +174,7 @@ function idleTable(){
 }
 const mkbtn=(v,l,on,attr)=>'<button type="button" '+attr+'="'+v+'" class="'+(on?'on':'')+'" aria-pressed="'+!!on+'">'+l+'</button>';
 const options=(list,all)=>'<option value="-1">'+all+'</option>'+list.map(([i,n])=>'<option value="'+i+'">'+n+'</option>').join('');
-function lines(d1,d2,a,t,f,step=1){const v=[];for(let d=d1;d<=d2;d+=step){let end=Math.min(d2,d+step-1),z=sum(between(d,end,a,t,f));const c=capture(a,d,end,roleApis(d,end,t));v.push({...z,d,end,coverage:c.kind,gap:c.unavailable||c.kind==='partial'&&!z.n})}return v}
+function lines(d1,d2,a,t,f,step=1){const v=[];for(let d=d1;d<=d2;d+=step){let end=Math.min(d2,d+step-1),z=sum(between(d,end,a,t,f));const c=capture(a,d,end,roleApis(d,end,t),t);v.push({...z,d,end,coverage:c.kind,gap:c.unavailable||c.kind==='partial'&&!z.n})}return v}
 function apisUnfiltered(l,r){return AP.map((a,i)=>a.open<=r&&a.ret>l?i:-1).filter(i=>i>=0)}
 function cards(rows){
  const z=sum(rows),cov=capture(S.api,S.from,S.to),real=S.flow==='real';
@@ -200,6 +200,17 @@ const endpointCodeClass=[
  {AUTH:'授权受限'},{OBJ:'对象未找到',ARG:'参数校验'},{SCOPE:'授权受限'},
  {OBJ:'对象未找到',AUTH:'授权受限'},{OBJ:'对象未找到',AUTH:'授权受限'},{OBJ:'对象未找到',SCOPE:'授权受限'}
 ];
+// 分类的覆盖范围取自接口的 Code 映射；缺码或新码可出现在任一适用接口。
+function filteredCoverage(q){
+ const keyOwner=q.key&&q.key!=='?'?keyMeta(q.key,q.to).t:-1,owner=q.tenant>=0?q.tenant:keyOwner;
+ const keyConflict=keyOwner>=0&&owner!==keyOwner;
+ const applicable=keyConflict?[]:AP.map((_,a)=>a).filter(a=>(q.api<0||q.api===a)&&fitsRole(a,owner)&&(!q.method||q.method===demoMethod(a))&&(!q.category||q.category==='未归类'||Object.values(endpointCodeClass[a]||{}).includes(q.category)));
+ if(applicable.length)return {applicable,owner,coverage:capture(-1,q.from,q.to,applicable,owner)};
+ if(!keyConflict&&q.api>=0&&!fitsRole(q.api,owner))return {applicable,owner,coverage:capture(q.api,q.from,q.to,null,owner)};
+ const cat=q.category&&!keyConflict,label=cat?'该失败类别不适用':'筛选条件不匹配';
+ const message=cat?'当前租户、接口和业务 Method 的范围内，没有适用该失败类别的接口。':'当前租户角色、Key、接口或业务 Method 没有匹配的接口。';
+ return {applicable,owner,coverage:{kind:'criteria',unavailable:true,label,message,missing:[],spans:[]}};
+}
 const sampleMessages=[['未找到该订单','必填查询字段缺失'],['相同外部订单号已提交','所选规格当前不可用'],['当前状态不能推送','工厂尚未接单'],['所选查询范围未授权','结束时间早于开始时间'],['未找到对应型号','材质值未通过校验'],['找不到该生产条码','条码参数格式不符'],['面单仍在准备中','尚未识别此授权']];
 // WAIT 在订单推厂已归入业务状态，在面单查询尚未映射。认证前拒绝的演示响应没有业务 Code。
 function demoMethod(a){return sampleMethods[a]||''}
@@ -227,8 +238,8 @@ function rank(rows){
  for(const [id,on] of [['rankByTenants',!byCalls],['rankByCalls',byCalls]]){const el=$(id);el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))}
  $('rankSub').textContent=unknown?'相同类别合并计算，身份未知流量不计租户数。':'按错误类别合并，影响租户在每类内去重。点击类别查看 Method 和请求。';
  const list=$('ranking');list.classList.toggle('rank-expanded',rankExpanded);
- list.innerHTML=all.length?shown.map((g,i)=>'<button class="rank" data-rank="'+g.category+'"><span class="rankno">'+Z(i+1)+'</span><span class="rmain"><strong>'+g.category+'</strong><small>'+g.methods.size+' 个操作 · '+F(g.n)+' 次失败</small></span><span class="rval"><b>'+(unknown?'—':g.ts.size)+'</b><small>涉及租户</small></span></button>').join(''):'<p class="empty">'+(c.unavailable?captureMessage(c):'当前范围没有已采集的失败记录')+'</p>';
- $('rankCount').textContent=c.unavailable?'':(c.kind==='partial'?'仅含已采集 · ':'')+'已显示 '+shown.length+' / '+all.length+' 类';
+ list.innerHTML=all.length?shown.map((g,i)=>{const partial=c.kind==='partial'&&filteredCoverage({...S,category:g.category}).coverage.kind==='partial';return '<button class="rank" data-rank="'+g.category+'"><span class="rankno">'+Z(i+1)+'</span><span class="rmain"><strong>'+g.category+'</strong><small>'+g.methods.size+' 个操作 · '+(partial?'已采集 ':'')+F(g.n)+' 次失败</small></span><span class="rval"><b>'+(unknown?'—':g.ts.size)+'</b><small>涉及租户</small></span></button>'}).join(''):'<p class="empty">'+(c.unavailable?captureMessage(c):'当前范围没有已采集的失败记录')+'</p>';
+ $('rankCount').textContent=c.unavailable?'':(c.kind==='partial'?'按已采集失败排序 · ':'')+'已显示 '+shown.length+' / '+all.length+' 类';
  const more=$('rankMore');more.hidden=all.length<=3;more.textContent=rankExpanded?'收起':'查看全部';more.setAttribute('aria-expanded',String(rankExpanded))
 }
 function inspectCategory(category,selected=S.tenant){
@@ -236,13 +247,14 @@ function inspectCategory(category,selected=S.tenant){
  if(!gs.some(x=>x.category===category))return;
  const choices=S.tenant>=0?[S.tenant]:[...new Set(all.filter(x=>grp(x.t)!=='unknown').map(x=>x.t))].sort((a,b)=>a-b);
  const filtered=selected<0?all:all.filter(x=>x.t===selected),g=codeGroups(filtered).find(x=>x.category===category),methods=g?[...g.methods.values()].sort((p,q)=>q.n-p.n||p.a-q.a):[];
- const c=capture(S.api,S.from,S.to,roleApis(S.from,S.to,selected)),missing=S.flow==='unknown',count=g?.n||0,affected=g?.ts.size||0,base={from:S.from,to:S.to,flow:S.flow,tenant:selected,api:S.api,category,status:'f'};
+ const base={from:S.from,to:S.to,flow:S.flow,tenant:selected,api:S.api,category,status:'f'},c=filteredCoverage(base).coverage;
+ const missing=S.flow==='unknown',count=g?.n||0,affected=g?.ts.size||0;
  const metrics='<div class="minis"><div class="mini"><small>已采集失败</small><b>'+measured(c,count)+'</b> 次</div><div class="mini"><small>影响租户</small><b>'+(missing?'—':measured(c,affected))+'</b>'+(missing?'':' 家')+'</div><div class="mini"><small>涉及操作</small><b>'+measured(c,methods.length)+'</b> 项</div></div>';
  let h='<div class="rangeinfo">'+period()+' · '+({real:'真实租户',test:'测试',unknown:'身份未知'}[S.flow])+'流量'+(S.api<0?'':' · '+AP[S.api].n)+'</div>'+captureBox(c)+'<div class="histform" style="margin-top:12px"><label>错误类别 <select id="rankCategoryPick">'+gs.map(z=>'<option '+(z.category===category?'selected':'')+'>'+z.category+'</option>').join('')+'</select></label>';
  if(!missing)h+='<label>租户 <select id="rankTenantPick" '+(S.tenant>=0?'disabled':'')+'>'+options(choices.map(t=>[t,T[t]]),'全部租户')+'</select></label>';
  h+='</div>'+metrics+'<h3>按业务操作（Method）细分</h3><p class="meta">同一租户可出现在多个操作，类别层按租户去重。Method 与 Code 为演示映射。</p>';
  if(category==='未归类')h+='<p class="callout warn">业务 Code 缺失或尚无映射的失败在此保留。具体原因可查看单笔返回。</p>';
- h+='<div class="scroller"><table class="dtable"><thead><tr><th>接口 / Method</th><th>业务 Code</th><th>影响租户</th><th>失败次数</th></tr></thead><tbody>'+methods.map((m,i)=>'<tr><td>'+AP[m.a].n+'<small class="keyRole">'+m.method+'</small></td><td>'+[...m.codes].sort().join('、')+'</td><td>'+(missing?'—':m.ts.size)+'</td><td><button class="tap" data-rank-method="'+i+'" aria-label="查看'+AP[m.a].n+'的 '+m.n+' 笔失败请求">'+F(m.n)+' 笔 ↗</button></td></tr>').join('')+(methods.length?'':'<tr><td class="empty" colspan="4">当前条件没有已采集的该类失败。</td></tr>')+'</tbody></table></div><div class="actions"><button class="outline" id="rankLedger">查看此类别调用明细</button></div>';
+ h+='<div class="scroller"><table class="dtable"><thead><tr><th>接口 / Method</th><th>业务 Code</th><th>影响租户</th><th>失败次数</th></tr></thead><tbody>'+methods.map((m,i)=>'<tr><td>'+AP[m.a].n+'<small class="keyRole">'+m.method+'</small></td><td>'+[...m.codes].sort().join('、')+'</td><td>'+(missing?'—':m.ts.size)+'</td><td><button class="tap" data-rank-method="'+i+'" aria-label="查看'+AP[m.a].n+'的 '+m.n+' 笔失败请求">'+F(m.n)+' 笔 ↗</button></td></tr>').join('')+(methods.length?'':'<tr><td class="empty" colspan="4">'+(c.unavailable?c.label:'当前条件没有已采集的该类失败。')+'</td></tr>')+'</tbody></table></div><div class="actions"><button class="outline" id="rankLedger">查看此类别调用明细</button></div>';
  D=null;dialogOpen('drawer',category,'失败类别 / 调用分析',h);
  const jump=(extra)=>{const b=document.activeElement;const button=extra.method?'[data-rank-method="'+(b?.dataset?.rankMethod??methods.findIndex(m=>m.a===extra.api&&m.method===extra.method))+'"]':'#rankLedger';openLedger({...base,...extra},true,{kind:'category',category,tenant:selected,button})};$('rankLedger').onclick=()=>jump({});
  for(const el of $('dlgBody').querySelectorAll('[data-rank-method]'))el.onclick=()=>{const m=methods[+el.dataset.rankMethod];jump({method:m.method,api:m.a})};
@@ -261,14 +273,22 @@ function selectTrendDay(d){
  if(!S.trendBase)S.trendBase={from:S.from,to:S.to,preset:S.preset};
  S.from=d;S.to=d;S.preset='custom';render()
 }
+const chartStatus={role:'接口不适用于所选租户',closed:'不在开放期',missing:'整段缺采，无法统计'};
+function chartReading(v,key,showResults){
+ if(chartStatus[v.coverage])return chartStatus[v.coverage];
+ const prefix=v.coverage==='partial'?'仅已采集 · ':'';
+ return prefix+(showResults?'成功 '+F(v.s)+' / 失败 '+F(v.f)+' / 未知 '+F(v.u):(key==='f'?'失败 ':'调用 ')+F(v[key])+' 次')
+}
 function drawChart(el,ds,key,interactive=false){
  const W=Math.max(300,el.clientWidth||600),H=171,L=44,R=14,Tp=12,B=24,base=H-B,n=ds.length,max=nice(Math.max(...ds.filter(d=>!d.gap).map(d=>d[key]),1)),allgap=ds.every(v=>v.gap),col=key==='f'?'#bd6632':'#3668df';
+ const sameCoverage=n&&ds.every(d=>d.coverage===ds[0].coverage)?ds[0].coverage:'';
+ const gapText=allgap?(chartStatus[sameCoverage]||(sameCoverage==='partial'?'仅已采集 0 次，整段总数未知':'请按日期查看开放与采集情况')):'';
  const x=i=>L+(n===1?.5:i/(n-1))*(W-L-R),y=v=>base-v/max*(base-Tp),picked=interactive&&S.trendBase?S.from:null;
  const labelCount=Math.max(1,Math.min(n,8,Math.max(2,Math.floor((W-L-R)/48)))),labelIx=new Set(Array.from({length:labelCount},(_,j)=>labelCount===1?0:Math.round(j*(n-1)/(labelCount-1))));
  let segs=[],seg=[];ds.forEach((v,i)=>{if(v.gap){if(seg.length)segs.push(seg);seg=[]}else seg.push(i)});if(seg.length)segs.push(seg);
- let svg='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="'+(interactive?'group':'img')+'" aria-label="每日'+(key==='f'?'失败次数':'调用次数')+'趋势'+(interactive?'，方向键浏览日期，回车或空格查看当天':'')+'">';
+ let svg='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="'+(interactive?'group':'img')+'" aria-label="每日'+(key==='f'?'失败次数':'调用次数')+'趋势'+(gapText?'，'+gapText:'')+(interactive?'，方向键浏览日期，回车或空格查看当天':'')+'">';
  const ticks=new Set(Array.from({length:5},(_,j)=>Math.round(max*j/4)));
- for(const v of ticks)svg+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#e3e9f1" stroke-dasharray="3 4"/><text x="'+(L-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+short(v)+'</text>';
+ if(!allgap)for(const v of ticks)svg+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#e3e9f1" stroke-dasharray="3 4"/><text x="'+(L-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+short(v)+'</text>';
  for(const ix of segs){
   const unfinished=ds[ix.at(-1)].d===E,done=unfinished?ix.slice(0,-1):ix;
   if(done.length){const points=done.map(i=>x(i)+','+y(ds[i][key])).join(' ');svg+='<polygon points="'+x(done[0])+','+base+' '+points+' '+x(done.at(-1))+','+base+'" fill="'+col+'" opacity=".09"/><polyline points="'+points+'" fill="none" stroke="'+col+'" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>'}
@@ -284,14 +304,14 @@ function drawChart(el,ds,key,interactive=false){
    if(selected)svg+='<circle cx="'+cx+'" cy="'+y(d[key])+'" r="7" fill="none" stroke="'+tone+'" opacity=".6"/>';
    svg+='<circle '+(today?'data-in-progress="true" ':'')+'cx="'+cx+'" cy="'+y(d[key])+'" r="'+(today?4.4:selected?3.8:2.6)+'" fill="'+(today?'white':tone)+'" stroke="'+tone+'" stroke-width="'+(today?2.4:1)+'"/>'
   }
-  if(d.gap&&!allgap&&(n<=9||i===0||ds[i-1].coverage!==d.coverage))svg+='<text class="cov-mark" x="'+cx+'" y="'+(base-5)+'" text-anchor="middle">'+(d.coverage==='closed'?'未开放':'缺采')+'</text>';
+  if(d.gap&&!allgap&&(n<=9||i===0||ds[i-1].coverage!==d.coverage))svg+='<text class="cov-mark" x="'+cx+'" y="'+(base-5)+'" text-anchor="middle">'+({role:'不适用',closed:'未开放',partial:'部分缺采',missing:'缺采'}[d.coverage])+'</text>';
   const width=(W-L-R)/Math.max(n-1,1),left=n===1?L:Math.max(L-5,cx-width/2),right=n===1?W-R:Math.min(W-R+4,cx+width/2);
-  svg+='<rect data-j="'+i+'" data-day="'+d.d+'" '+(interactive?'role="button" tabindex="'+(i===startTab?'0':'-1')+'" aria-pressed="'+selected+'" ':'')+'aria-label="'+label+(today?' 截至14:30':'')+' '+(d.coverage==='closed'?'不在开放期':d.coverage==='missing'?'整段缺采':(d.coverage==='partial'?'已采集 ':'')+F(d[key])+'次')+'" x="'+left+'" y="0" width="'+Math.max(1,right-left)+'" height="'+(H-B+2)+'" fill="transparent" style="cursor:'+(interactive?'pointer':'crosshair')+'"/>'
+  svg+='<rect data-j="'+i+'" data-day="'+d.d+'" '+(interactive?'role="button" tabindex="'+(i===startTab?'0':'-1')+'" aria-pressed="'+selected+'" ':'')+'aria-label="'+label+(today?' 截至14:30':'')+' '+chartReading(d,key,false)+'" x="'+left+'" y="0" width="'+Math.max(1,right-left)+'" height="'+(H-B+2)+'" fill="transparent" style="cursor:'+(interactive?'pointer':'crosshair')+'"/>'
  });
- if(allgap)svg+='<text class="cov-mark" x="'+W/2+'" y="'+H/2+'" text-anchor="middle">'+(ds.every(d=>d.coverage==='closed')?'不在开放期':ds.every(d=>d.coverage==='missing')?'整段缺采，无法统计':'无完整采集数据')+'</text>';
+ if(allgap)svg+='<text class="cov-mark" x="'+W/2+'" y="'+H/2+'" text-anchor="middle" pointer-events="none">'+gapText+'</text>';
  el.innerHTML=svg+'</svg><div class="tooltip" hidden></div>';
  const tip=el.querySelector('.tooltip'),nodes=[...el.querySelectorAll('[data-j]')];
- const show=i=>{const v=ds[i];tip.textContent=md(v.d)+(v.d===E?' 截至 14:30':'')+' · '+(v.coverage==='closed'?'不在开放期':v.coverage==='missing'?'整段缺采，无法统计':(v.coverage==='partial'?'仅已采集 · ':'')+'成功 '+F(v.s)+' / 失败 '+F(v.f)+' / 未知 '+F(v.u));tip.hidden=false;tip.style.left=Math.max(0,Math.min(el.clientWidth-tip.offsetWidth,x(i)-85))+'px'};
+ const show=i=>{const v=ds[i];tip.textContent=md(v.d)+(v.d===E?' 截至 14:30':'')+' · '+chartReading(v,key,true);tip.hidden=false;tip.style.left=Math.max(0,Math.min(el.clientWidth-tip.offsetWidth,x(i)-85))+'px'};
  nodes.forEach((q,i)=>{q.onmouseenter=q.onfocus=()=>show(i);q.onmouseleave=q.onblur=()=>tip.hidden=true;if(!interactive)return;
   q.onclick=()=>selectTrendDay(ds[i].d);
   q.onkeydown=e=>{const dir={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:n-1}[e.key];
@@ -666,10 +686,7 @@ function ledgerBuild(q){
    g.n+=count;g.buckets.push({x,k,n,seek});tot.n+=count;tot[type]+=count;
   }
  }
- const keyOwner=q.key&&q.key!=='?'?keyMeta(q.key,q.to).t:-1,owner=q.tenant>=0?q.tenant:keyOwner;
- const applicable=AP.map((_,a)=>a).filter(a=>(q.api<0||a===q.api)&&fitsRole(a,owner)&&(!q.method||q.method===demoMethod(a))&&(!q.category||q.category==='未归类'||[0,1].some(k=>failureInfo({a,t:q.flow==='unknown'?11:0},k).category===q.category)));
- const conflict=!applicable.length||(keyOwner>=0&&owner!==keyOwner);
- const coverage=conflict?{kind:'criteria',unavailable:true,label:'筛选条件不匹配',spans:[]}:capture(-1,q.from,q.to,applicable,owner);
+ const {applicable,coverage,owner}=filteredCoverage(q);
  const t=coverage.unavailable?{noTimeData:false,timeNote:''}:requestCutoff(q.from,q.to,q.startTime,q.endTime,applicable,owner);
  return {picked,tot,applicable,coverage,...t};
 }
@@ -691,9 +708,9 @@ function ledgerPaint(){
  const unavailable=c.unavailable||ledgerData.noTimeData,reason=ledgerData.noTimeData?(q.from<q.to?'没有可统计的时段':'时段尚未更新'):c.label;
  $('ledgerSummary').textContent=iso(q.from)+(q.to!==q.from?' 至 '+iso(q.to):'')+' · '+({real:'真实租户流量',test:'测试流量',unknown:'身份未知流量'}[q.flow])+' · '+(unavailable?reason:prefix+'匹配 '+F(tot.n)+' 笔，其中成功 '+F(tot.s)+'、失败 '+F(tot.f)+'、未知 '+F(tot.u));
  $('ledgerBadges').replaceChildren(...[q.tenant<0?'':T[q.tenant],q.api<0?'':AP[q.api].n,q.key==='?'?'Key 未识别':q.key,ledgerWords[q.status],q.category,q.method,(q.startTime||q.endTime)?'每天 '+(q.startTime||'00:00')+'–'+(q.endTime||'23:59'):''].filter(Boolean).map(v=>{const tag=document.createElement('span');tag.className='pill';tag.textContent=v;return tag}));
- $('ledgerCoverage').innerHTML=(c.kind==='criteria'?'<p class="callout warn">当前租户角色、Key、接口或业务分类条件没有对应的接口。</p>':captureBox(c))+(ledgerData.timeNote?'<p class="callout warn">'+lEsc(ledgerData.timeNote)+'</p>':'');
+ $('ledgerCoverage').innerHTML=captureBox(c)+(ledgerData.timeNote?'<p class="callout warn">'+lEsc(ledgerData.timeNote)+'</p>':'');
  $('ledgerRows').innerHTML=rows.map(r=>{const {x,grant}=r,info=ledgerInfo(r),st=ledgerType(r.k),m=keyMeta(grant,x.d);return '<tr><td>'+traceStamp(r)+'</td><td>'+T[x.t]+'<small>'+ (grp(x.t)==='unknown'?'身份未知':tenantRole(x.t)+' · 演示租户 T'+Z(x.t+1))+'</small></td><td>'+m.name+'<small>'+lEsc(grant||'标识未识别')+'</small></td><td>'+AP[x.a].n+'<small>'+lEsc(info.method)+'</small></td><td><span class="pill '+({s:'ok',f:'bad',u:'amber'}[st])+'">'+ledgerWords[st]+'</span><small>'+lEsc(st==='u'?info.http:'HTTP '+info.http)+'</small></td><td>'+lEsc(info.category||'—')+'<small>'+lEsc(info.code||(st==='f'?'无业务 Code':'—'))+'</small></td><td><button class="tap ledger-idtxt" data-ledger-record="'+r.id+'">'+r.id+'</button></td></tr>'}).join('')||'<tr><td colspan="7" class="empty">'+(unavailable?lEsc(reason+'，无法提供该范围的请求记录。'):'没有符合条件的已采集请求。')+'</td></tr>';
- $('ledgerCount').textContent=unavailable?'该时段记录数无法统计。':tot.n?prefix+'第 '+F(ledgerPageNum*ledgerSize+1)+'–'+F(ledgerPageNum*ledgerSize+rows.length)+' 笔，共 '+F(tot.n)+' 笔':'当前筛选下无已采集记录。';
+ $('ledgerCount').textContent=(c.kind==='criteria'||c.kind==='role')?'当前筛选没有适用接口。':unavailable?'该时段记录数无法统计。':tot.n?prefix+'第 '+F(ledgerPageNum*ledgerSize+1)+'–'+F(ledgerPageNum*ledgerSize+rows.length)+' 笔，共 '+F(tot.n)+' 笔':'当前筛选下无已采集记录。';
  $('ledgerPageNo').textContent=tot.n?'第 '+F(ledgerPageNum+1)+' / '+F(maxPage)+' 页':'—';$('ledgerPrev').disabled=ledgerPageNum===0;$('ledgerNext').disabled=ledgerPageNum+1>=maxPage;
  if(location.hash==='#ledger')rememberView({view:'ledger',q:{...q},page:ledgerPageNum});
 }
@@ -781,18 +798,18 @@ $('ledgerSpecBtn').onclick=()=>{D=null;dialogOpen('pop','统计底表字段参�
 function demoRollup(q,model){
  const flow={real:'真实',test:'测试',unknown:'身份未知'}[q.flow];
  const scope=[iso(q.from)+' 至 '+iso(q.to),flow,q.tenant>=0?T[q.tenant]+' (T'+Z(q.tenant+1)+')':'全部租户',q.key==='?'?'Key 未识别':q.key||'全部 Key',q.api>=0?AP[q.api].n+' (DEMO-API-'+Z(q.api+1)+')':'全部接口',q.method||'全部Method',ledgerWords[q.status]||'全部结果',q.category||'全部分类',(q.startTime||'00:00')+'–'+(q.endTime||'23:59'),'截至北京时间 '+iso(E)+' 14:30:00，仅含该时刻之前的调用'].join(' / ');
- const out=[['记录类型','日期（北京时间）','采集情况','流量','租户标识','租户名称','非秘密Key标识','Key名称','演示接口标识','接口','业务Method','结果','原始业务Code','失败类别','调用量','筛选说明'],['取数范围','','',flow,'','','','','','','','','','','',scope]];
+ const out=[['记录类型','日期（北京时间）','采集情况','流量','租户标识','租户名称','非秘密Key标识','Key名称','演示接口标识','接口','业务Method','结果','原始业务Code','失败类别','调用量','筛选说明','租户类型'],['取数范围','','',flow,'','','','','','','','','','','',scope,'']];
  const coverage=(a,d)=>{
   if(d<AP[a].open||d>=AP[a].ret)return '不在开放期';
   if(!sample(a,d))return '缺采';
   const w=cutoffWindow(d,d,q.startTime,q.endTime);
   return w.none?'所选时段尚未更新':w.partial?'已覆盖 14:30 之前，后续尚未更新':'已覆盖';
  };
- for(let d=q.from;d<=q.to;d++)for(const a of model.applicable)out.push(['覆盖',iso(d),coverage(a,d),flow,'','','','','DEMO-API-'+Z(a+1),AP[a].n,demoMethod(a),'','','','','']);
+ for(let d=q.from;d<=q.to;d++)for(const a of model.applicable)out.push(['覆盖',iso(d),coverage(a,d),flow,'','','','','DEMO-API-'+Z(a+1),AP[a].n,demoMethod(a),'','','','','','']);
  for(const [d,group] of model.picked)for(const {x,k,n,seek} of group.buckets){
    const keys=new Map;for(let j=0;j<n;j++)if(seek(j)){const id=grantFor(x,k,j);keys.set(id,(keys.get(id)||0)+1)}
    const inf=k<2?failureInfo(x,k):{code:'',category:''};
-   for(const [id,num] of keys)out.push(['用量',iso(d),coverage(x.a,d),flow,grp(x.t)==='unknown'?'':'T'+Z(x.t+1),T[x.t],id,keyMeta(id,d).name,'DEMO-API-'+Z(x.a+1),AP[x.a].n,demoMethod(x.a),ledgerWords[ledgerType(k)],inf.code,inf.category,num,'']);
+   for(const [id,num] of keys)out.push(['用量',iso(d),coverage(x.a,d),flow,grp(x.t)==='unknown'?'':'T'+Z(x.t+1),T[x.t],id,keyMeta(id,d).name,'DEMO-API-'+Z(x.a+1),AP[x.a].n,demoMethod(x.a),ledgerWords[ledgerType(k)],inf.code,inf.category,num,'',tenantRole(x.t)]);
  }
  return out;
 }
@@ -810,22 +827,22 @@ async function downloadRollup(){
 // The isolated fixture keeps each Request-Id once. Its evidence becomes visible at different cutoffs.
 const lateCaseStops=['2026-12-05 23:59:59','2026-12-06 00:05:00'];
 const lateCaseFacts=[
- {id:'DEMO-LATE-01',at:'2026-12-05 23:58:00',label:'客户未收到响应',events:[
+ {id:'DEMO-LATE-01',at:'2026-12-05 23:58:00',label:'客户未收到响应',key:'DEMO-REVIEW-A',events:[
   {at:'2026-12-05 23:58:10',text:'客户端等待超时，尚无可判断受理结果的证据。'},
   {at:'2026-12-06 00:03:00',outcome:'f',text:'按原编号取得服务端记录，确认当次请求在受理前被拒绝。'},
   {at:'2026-12-06 00:04:30',outcome:'f',text:'同一条拒绝证据再次送达，仍归入原编号。'}]},
- {id:'DEMO-LATE-02',at:'2026-12-05 23:57:00',label:'异步任务已受理',events:[
+ {id:'DEMO-LATE-02',at:'2026-12-05 23:57:00',label:'异步任务已受理',key:'DEMO-REVIEW-A',events:[
   {at:'2026-12-05 23:57:02',outcome:'s',text:'接口返回已受理，本次调用成功。'},
   {at:'2026-12-06 00:04:00',text:'后续异步任务执行失败。当次受理结果保持成功。'}]},
- {id:'DEMO-LATE-03',at:'2026-12-05 23:59:00',label:'只有超时信息',events:[
+ {id:'DEMO-LATE-03',at:'2026-12-05 23:59:00',label:'只有超时信息',key:'DEMO-REVIEW-B',events:[
   {at:'2026-12-05 23:59:10',text:'调用方只收到超时提示，未查明服务端是否受理。'}]},
- {id:'DEMO-LATE-04',at:'2026-12-06 00:02:00',label:'次日另一笔新调用',events:[
+ {id:'DEMO-LATE-04',at:'2026-12-06 00:02:00',label:'次日另一笔新调用',key:'DEMO-REVIEW-B',events:[
   {at:'2026-12-06 00:02:03',outcome:'s',text:'接口返回业务成功。新编号归入 12 月 6 日。'}]}
 ];
 function lateCaseSnapshot(cutoff){
  const rows=lateCaseFacts.filter(r=>r.at<cutoff).map(r=>{
   const events=r.events.filter(v=>v.at<cutoff),last=events.filter(v=>v.outcome).at(-1);
-  return {...r,events,result:last?.outcome||'u',day:r.at.slice(0,10),key:r.id==='DEMO-LATE-04'?'DEMO-REVIEW-B':'DEMO-REVIEW-A'}
+  return {...r,events,result:last?.outcome||'u',day:r.at.slice(0,10)}
  });
  const daily=new Map;for(const r of rows){if(!daily.has(r.day))daily.set(r.day,{n:0,s:0,f:0,u:0});const g=daily.get(r.day);g.n++;g[r.result]++}
  return {rows,daily};
@@ -833,7 +850,7 @@ function lateCaseSnapshot(cutoff){
 function showLateCase(){
  D=null;
  dialogOpen('drawer','一次请求，跨午夜补记结果','评审批注｜仅原型可见',
-  '<p class="callout">以下为独立的虚构工厂样例。两次刷新都按请求到达日汇总，仅使用截止时刻之前取得的证据。切换不会改变主看板或周报。</p><h3>统计截至时间（北京时间）</h3><div class="late-case-controls" role="group" aria-label="切换统计截至时间">'+lateCaseStops.map((s,i)=>'<button type="button" class="outline" data-late-stop="'+i+'">'+s.slice(5)+' · '+(i?'补记后':'补记前')+'</button>').join('')+'</div><p aria-live="polite" id="lateCaseNote"></p><h3>按请求到达日汇总</h3><table class="dtable late-case-day"><thead><tr><th scope="col">日期</th><th scope="col">调用</th><th scope="col">成功</th><th scope="col">失败</th><th scope="col">未知</th></tr></thead><tbody id="lateCaseDays"></tbody></table><h3>逐笔核对</h3><ul class="late-case-records" id="lateCaseRows"></ul>');
+  '<p class="callout">以下为独立的虚构工厂样例。12 月 5 日，Key A、B 各有一笔结果未知。切换统计时刻，可核对后来取得的拒绝证据更正了哪把 Key，以及另一把 Key 的结果。此处仅演示跨日回补。</p><h3>统计截至时间（北京时间）</h3><div class="late-case-controls" role="group" aria-label="切换统计截至时间">'+lateCaseStops.map((s,i)=>'<button type="button" class="outline" data-late-stop="'+i+'">'+s.slice(5)+' · '+(i?'补记后':'补记前')+'</button>').join('')+'</div><p aria-live="polite" id="lateCaseNote"></p><h3>按请求到达日汇总</h3><table class="dtable late-case-day"><thead><tr><th scope="col">日期</th><th scope="col">调用</th><th scope="col">成功</th><th scope="col">失败</th><th scope="col">未知</th></tr></thead><tbody id="lateCaseDays"></tbody></table><h3>逐笔核对</h3><ul class="late-case-records" id="lateCaseRows"></ul>');
  const controls=[...$('dlgBody').querySelectorAll('[data-late-stop]')];
  function paint(i){
   const cutoff=lateCaseStops[i],{rows,daily}=lateCaseSnapshot(cutoff),first=rows.find(r=>r.id==='DEMO-LATE-01');
