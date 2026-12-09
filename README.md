@@ -2,7 +2,7 @@
 
 在线预览原型：<https://xuqiang97.github.io/fangguo-openapi-monitor-prototype/>
 
-在「调用概览」选择日期，按租户、API Key 或接口查看用量。点击失败类别，可按业务操作查看对应的逐笔请求。
+在「调用概览」选择日期，按租户、API Key 或接口查看用量。点开一个原始业务 Code，可查看它在各接口的失败次数和对应的逐笔请求。
 
 [直接查看统计底表](https://xuqiang97.github.io/fangguo-openapi-monitor-prototype/#ledger)。可用以下方式核对数据。
 
